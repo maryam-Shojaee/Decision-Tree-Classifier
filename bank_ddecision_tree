@@ -1,0 +1,118 @@
+
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+
+from sklearn.model_selection import train_test_split
+from sklearn.tree import DecisionTreeClassifier, plot_tree
+from sklearn.metrics import (
+    accuracy_score,
+    confusion_matrix,
+    classification_report,
+    ConfusionMatrixDisplay
+)
+
+# 1. ایجاد داده‌های نمونه
+np.random.seed(42)
+
+data_size = 500
+
+income = np.random.randint(20, 150, data_size)
+credit_score = np.random.randint(1, 5, data_size)
+age = np.random.randint(18, 70, data_size)
+history = np.random.randint(10, 100, data_size)
+
+# 2. تعیین وضعیت تأیید وام بر اساس شرایط منطقی
+approved = (
+    (income >= 60) &
+    (credit_score >= 3) &
+    (history >= 40)
+).astype(int)
+
+# 3. ساخت دیتافریم
+df = pd.DataFrame({
+    'income': income,
+    'credit_score': credit_score,
+    'age': age,
+    'history': history,
+    'approved': approved
+})
+
+print("First 5 rows:")
+print(df.head())
+
+# 4. تعیین ویژگی‌ها و خروجی
+X = df[['income', 'credit_score', 'age', 'history']]
+y = df['approved']
+
+# 5. تقسیم داده‌ها به آموزش و آزمایش
+X_train, X_test, y_train, y_test = train_test_split(
+    X,
+    y,
+    test_size=0.3,
+    random_state=42,
+    stratify=y
+)
+
+# 6. ساخت و آموزش مدل درخت تصمیم
+model = DecisionTreeClassifier(
+    max_depth=3,
+    random_state=42
+)
+
+model.fit(X_train, y_train)
+
+# 7. پیش‌بینی داده‌های آزمایشی
+y_pred = model.predict(X_test)
+
+# 8. ارزیابی مدل
+accuracy = accuracy_score(y_test, y_pred)
+
+print("\nAccuracy:", accuracy)
+
+print("\nConfusion Matrix:")
+cm = confusion_matrix(y_test, y_pred)
+print(cm)
+
+print("\nClassification Report:")
+print(classification_report(y_test, y_pred))
+
+# 9. رسم ماتریس درهم‌ریختگی
+display = ConfusionMatrixDisplay(
+    confusion_matrix=cm,
+    display_labels=['Rejected', 'Approved']
+)
+
+display.plot(cmap='Blues')
+plt.title("Confusion Matrix")
+plt.show()
+
+# 10. رسم درخت تصمیم
+plt.figure(figsize=(16, 9))
+
+plot_tree(
+    model,
+    feature_names=X.columns,
+    class_names=['Rejected', 'Approved'],
+    filled=True,
+    rounded=True,
+    fontsize=10
+)
+
+plt.title("Decision Tree - Loan Approval")
+plt.show()
+
+# 11. پیش‌بینی برای یک فرد جدید
+new_person = pd.DataFrame({
+    'income': [80],
+    'credit_score': [3],
+    'age': [40],
+    'history': [50]
+})
+
+prediction = model.predict(new_person)
+
+if prediction[0] == 1:
+    print("\nLoan Status: Approved")
+else:
+    print("\nLoan Status: Rejected")
