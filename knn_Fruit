@@ -1,0 +1,98 @@
+
+import matplotlib.pyplot as plt
+import numpy as np
+from collections import Counter
+
+np.random.seed(42)
+
+# 1. تولید اطلاعات سیب‌ها
+apple_width = np.random.randint(3, 7, size=50)
+apple_height = np.random.randint(3, 7, size=50)
+
+# 2. تولید اطلاعات موزها
+banana_width = np.random.randint(7, 11, size=50)
+banana_height = np.random.randint(7, 11, size=50)
+
+# 3. ساخت داده‌های آموزشی
+X_Train = []
+Y_Train = []
+
+for i in range(50):
+    X_Train.append([apple_width[i], apple_height[i]])
+    Y_Train.append(0)
+
+for i in range(50):
+    X_Train.append([banana_width[i], banana_height[i]])
+    Y_Train.append(1)
+
+X_Train = np.array(X_Train)
+Y_Train = np.array(Y_Train)
+
+# 4. رسم نمودار
+plt.scatter(
+    apple_width, apple_height,
+    color='red', label='Apple'
+)
+
+plt.scatter(
+    banana_width, banana_height,
+    color='gold', marker='^', label='Banana'
+)
+
+# 5. تعریف فاصله اقلیدسی
+def euclidean_distance(point1, point2):
+    return np.sqrt(
+        (point1[0] - point2[0]) ** 2 +
+        (point1[1] - point2[1]) ** 2
+    )
+
+# 6. تعریف میوه جدید
+new_fruit = [5, 6]
+
+# 7. محاسبه فاصله از تمام داده‌ها
+distances = []
+
+for fruit in X_Train:
+    d = euclidean_distance(new_fruit, fruit)
+    distances.append(d)
+
+# 8. پیدا کردن 5 همسایه نزدیک
+k = 5
+
+sorted_indices = np.argsort(distances)
+nearest_indices = sorted_indices[:k]
+
+print("5 Nearest Neighbors:")
+
+for idx in nearest_indices:
+    fruit_name = "Apple" if Y_Train[idx] == 0 else "Banana"
+
+    print(
+        f"Distance: {distances[idx]:.2f} | "
+        f"Coordinates: {X_Train[idx]} | "
+        f"Fruit: {fruit_name}"
+    )
+
+# 9. رأی‌گیری بین همسایه‌ها
+nearest_labels = Y_Train[nearest_indices]
+
+votes = Counter(nearest_labels)
+prediction = votes.most_common(1)[0][0]
+
+result = "Apple" if prediction == 0 else "Banana"
+
+print("\nFinal Prediction:", result)
+
+# 10. نمایش میوه جدید در نمودار
+plt.scatter(
+    new_fruit[0], new_fruit[1],
+    color='blue', marker='*',
+    s=200, label='New Fruit'
+)
+
+plt.title('KNN - Apple vs Banana')
+plt.xlabel('Width')
+plt.ylabel('Height')
+plt.legend()
+plt.grid(True)
+plt.show()
