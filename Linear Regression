@@ -1,0 +1,165 @@
+
+import numpy as np
+import pandas as pd
+from sklearn.model_selection import train_test_split
+from sklearn.linear_model import LinearRegression
+from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
+
+# ---------------------------------
+# Step 1: Create a synthetic dataset
+# ---------------------------------
+
+np.random.seed(42)
+
+number_of_people = 500
+
+age = np.random.randint(18, 66, number_of_people)
+height = np.random.randint(145, 196, number_of_people)
+weight = np.random.randint(45, 111, number_of_people)
+
+activity_level = np.random.randint(1, 6, number_of_people)
+
+activity_factors = {
+    1: 1.20,
+    2: 1.375,
+    3: 1.55,
+    4: 1.725,
+    5: 1.90
+}
+
+activity_factor = np.array([
+    activity_factors[level] for level in activity_level
+])
+
+# Calculate an educational BMR estimate
+bmr = 10 * weight + 6.25 * height - 5 * age
+
+# Calculate daily calorie requirement
+daily_calories = bmr * activity_factor
+
+# Add a little random noise to the data
+noise = np.random.normal(0, 50, number_of_people)
+daily_calories = daily_calories + noise
+
+# Create DataFrame
+df = pd.DataFrame({
+    'Age': age,
+    'Height': height,
+    'Weight': weight,
+    'Activity_Level': activity_level,
+    'Daily_Calories': daily_calories
+})
+
+print("Dataset:")
+print(df.head())
+
+# Save dataset
+df.to_csv("calorie_dataset.csv", index=False)
+
+
+# ---------------------------------
+# Step 2: Prepare features
+# ---------------------------------
+
+X = df[['Age', 'Height', 'Weight', 'Activity_Level']].copy()
+
+# Convert activity level to its numerical factor
+X['Activity_Factor'] = X['Activity_Level'].map(activity_factors)
+
+# Add interaction features
+X['Age_Activity'] = X['Age'] * X['Activity_Factor']
+X['Height_Activity'] = X['Height'] * X['Activity_Factor']
+X['Weight_Activity'] = X['Weight'] * X['Activity_Factor']
+
+y = df['Daily_Calories']
+
+
+# ---------------------------------
+# Step 3: Split dataset
+# ---------------------------------
+
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, random_state=42
+)
+
+
+# ---------------------------------
+# Step 4: Create Linear Regression
+# ---------------------------------
+
+model = LinearRegression()
+
+
+# ---------------------------------
+# Step 5: Train model
+# ---------------------------------
+
+model.fit(X_train, y_train)
+
+
+# ---------------------------------
+# Step 6: Evaluate model
+# ---------------------------------
+
+y_pred = model.predict(X_test)
+
+mae = mean_absolute_error(y_test, y_pred)
+mse = mean_squared_error(y_test, y_pred)
+r2 = r2_score(y_test, y_pred)
+
+print("\nModel Evaluation:")
+print("MAE:", round(mae, 2))
+print("MSE:", round(mse, 2))
+print("R2 Score:", round(r2, 4))
+
+
+# ---------------------------------
+# Step 7: Get new person's information
+# ---------------------------------
+
+print("\nEnter new person's information:")
+
+new_age = float(input("Age: "))
+new_height = float(input("Height (cm): "))
+new_weight = float(input("Weight (kg): "))
+
+print("\nActivity Level:")
+print("1 - Sedentary")
+print("2 - Light")
+print("3 - Moderate")
+print("4 - High")
+print("5 - Very High")
+
+new_activity = int(input("Choose activity level (1-5): "))
+
+if new_activity not in activity_factors:
+    print("Invalid activity level!")
+    exit()
+
+new_factor = activity_factors[new_activity]
+
+# Create new person's data
+new_person = pd.DataFrame([{
+    'Age': new_age,
+    'Height': new_height,
+    'Weight': new_weight,
+    'Activity_Level': new_activity,
+    'Activity_Factor': new_factor,
+    'Age_Activity': new_age * new_factor,
+    'Height_Activity': new_height * new_factor,
+    'Weight_Activity': new_weight * new_factor
+}])
+
+
+# ---------------------------------
+# Step 8: Predict daily calories
+# ---------------------------------
+
+predicted_calories = model.predict(new_person)[0]
+
+print("\n------------------------------")
+print("Daily Calorie Prediction")
+print("------------------------------")
+print("Predicted daily calories:",
+      round(predicted_calories, 2), "kcal")
+print("------------------------------")
